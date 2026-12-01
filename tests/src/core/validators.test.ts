@@ -20,7 +20,7 @@ import {
 	isJSONRPCResultResponse,
 } from '@src/core'
 import * as entry from '@src/core'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { beforeAll, describe, expect, expectTypeOf, it } from 'vitest'
 
 const ERROR = Object.freeze({ code: -32700, message: 'Parse error' })
 const REQUEST = Object.freeze({ jsonrpc: '2.0', id: 1, method: 'initialize' })
@@ -30,7 +30,6 @@ const FAILURE = Object.freeze({ jsonrpc: '2.0', id: 1, error: ERROR })
 const UNREADABLE = Object.freeze({ jsonrpc: '2.0', id: null, error: ERROR })
 
 const revoked = Proxy.revocable({ ...REQUEST }, {})
-revoked.revoke()
 const cycle: Record<string, unknown> = { ...REQUEST }
 cycle['self'] = cycle
 const nested = Array.from({ length: 64 }).reduce<Record<string, unknown>>(
@@ -89,6 +88,10 @@ const GUARDS = Object.freeze({
 })
 
 describe('JSON-RPC guards', () => {
+	beforeAll(() => {
+		revoked.revoke()
+	})
+
 	it('accepts each envelope arm and refuses overlapping arms', () => {
 		expect(isJSONRPCRequest({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })).toBe(true)
 		expect(isJSONRPCNotification({ jsonrpc: '2.0', method: 'initialized' })).toBe(true)
@@ -800,6 +803,10 @@ describe('message partition', () => {
 })
 
 describe('guard totality', () => {
+	beforeAll(() => {
+		revoked.revoke()
+	})
+
 	it('sweeps every guard the barrel exports', () => {
 		expect(Object.keys(GUARDS).toSorted()).toStrictEqual(
 			Object.keys(entry)
@@ -808,9 +815,12 @@ describe('guard totality', () => {
 		)
 	})
 
-	it.each(Object.entries(GUARDS))('%s answers a boolean for every malformed value', (_, guard) => {
-		for (const value of MALFORMED) expect(typeof guard(value)).toBe('boolean')
-	})
+	it.each(Object.entries(GUARDS))(
+		'answers a boolean for every malformed value on %s',
+		(_, guard) => {
+			for (const value of MALFORMED) expect(typeof guard(value)).toBe('boolean')
+		},
+	)
 
 	it.each(BASES)('answers without throwing when a member of $label throws', ({ base }) => {
 		for (const key of Object.keys(base)) {
