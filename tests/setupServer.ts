@@ -1,6 +1,5 @@
 import type { Matrix, MatrixCase, MatrixSubject } from '@orkestrel/test'
 import { attempt, isArray, isRecord, isString, parseJSON } from '@orkestrel/contract'
-import { parseMatrix } from '@orkestrel/test'
 import { readMatrix } from '@orkestrel/test/server'
 import { readFileSync } from 'node:fs'
 import {
@@ -342,31 +341,6 @@ export function collectJSONRPCCases(): readonly MatrixCase[] {
 	}))
 }
 
-/** Builds all 2,916 synthetic subjects across every JSON-RPC condition axis. */
-export function buildJSONRPCCartesianSubjects(): readonly MatrixSubject[] {
-	return JSONRPC_CONTAINERS.flatMap((container) =>
-		JSONRPC_VERSIONS.flatMap((version) =>
-			JSONRPC_CORRELATIONS.flatMap((correlation) =>
-				JSONRPC_METHODS.flatMap((method) =>
-					JSONRPC_PARAMS.flatMap((params) =>
-						JSONRPC_RESULTS.flatMap((result) =>
-							JSONRPC_ERRORS.map((error) => ({
-								container,
-								version,
-								correlation,
-								method,
-								params,
-								result,
-								error,
-							})),
-						),
-					),
-				),
-			),
-		),
-	)
-}
-
 /** Parses raw JSON-RPC wire text and classifies parse errors, batches, and single envelopes. */
 export function parseJSONRPCWire(payload: string): JSONRPCWireClassification {
 	const parsed = parseJSON(payload)
@@ -395,30 +369,4 @@ export function parseJSONRPCWire(payload: string): JSONRPCWireClassification {
 		classification: String(observed.classification),
 		items: [observed],
 	}
-}
-
-/** Builds a mutated matrix copy for planted-fault negative controls. */
-export function buildJSONRPCPlantedFault(
-	fault: 'conflict' | 'dropped_row' | 'ungrounded_prose',
-): Matrix {
-	const text = readJSONRPCMatrixText()
-	if (fault === 'conflict') {
-		return parseMatrix(
-			'jsonrpc',
-			`${text}| jsonrpc-99 | record | v2 | valid | string | absent | absent | absent | invalid | neither | no | Conflicting duplicate request rule. | holds | |\n`,
-		)
-	}
-	if (fault === 'dropped_row') {
-		return parseMatrix(
-			'jsonrpc',
-			text
-				.split(/\r?\n/u)
-				.filter((line) => !line.startsWith('| jsonrpc-10 '))
-				.join('\n'),
-		)
-	}
-	return parseMatrix(
-		'jsonrpc',
-		`${text}| jsonrpc-99 | batch | | | | | | | invalid | neither | no | Mentions version without checking it. | holds | |\n`,
-	)
 }

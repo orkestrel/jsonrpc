@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-	buildJSONRPCCartesianSubjects,
-	buildJSONRPCPlantedFault,
 	buildJSONRPCSamples,
 	collectJSONRPCCases,
 	JSONRPC_CONTAINERS,
@@ -38,12 +36,6 @@ describe('JSON-RPC matrix loader and catalogs', () => {
 		expect(JSONRPC_RESULTS).toEqual(['absent', 'defined', 'undefined_value'])
 		expect(JSONRPC_ERRORS).toEqual(['absent', 'valid', 'invalid'])
 		expect(JSONRPC_SPOKEN).toHaveLength(7)
-	})
-
-	it('enumerates the full 2,916-row Cartesian subject space', () => {
-		const subjects = buildJSONRPCCartesianSubjects()
-
-		expect(subjects).toHaveLength(3 * 3 * 4 * 3 * 3 * 3 * 3)
 	})
 })
 
@@ -114,7 +106,7 @@ describe('projectJSONRPCSubject and observeJSONRPCValue', () => {
 		})
 	})
 
-	it('builds samples, cases, wire classifications, and planted fault copies', () => {
+	it('builds samples, cases, and wire classifications', () => {
 		expect(buildJSONRPCSamples().length).toBeGreaterThanOrEqual(30)
 		expect(collectJSONRPCCases().length).toBe(buildJSONRPCSamples().length)
 		expect(parseJSONRPCWire('{"jsonrpc":"2.0","id":1,"method":"ping"}')).toEqual({
@@ -138,8 +130,5 @@ describe('projectJSONRPCSubject and observeJSONRPCValue', () => {
 			classification: 'error',
 			items: [{ classification: 'error', family: 'response', accepted: 'yes' }],
 		})
-		expect(buildJSONRPCPlantedFault('dropped_row').rows).toHaveLength(17)
-		expect(buildJSONRPCPlantedFault('conflict').rows).toHaveLength(19)
-		expect(buildJSONRPCPlantedFault('ungrounded_prose').rows).toHaveLength(19)
 	})
 })

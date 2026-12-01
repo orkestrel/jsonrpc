@@ -1,6 +1,10 @@
 import {
+	appendMatrixConflict,
+	buildMatrixSubjects,
+	dropMatrixRow,
 	filterMatrixDistinct,
 	renderMatrixFindings,
+	replaceMatrixWhy,
 	resolveMatrix,
 	scanMatrix,
 	scanMatrixCases,
@@ -20,8 +24,6 @@ import {
 } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
-	buildJSONRPCCartesianSubjects,
-	buildJSONRPCPlantedFault,
 	collectJSONRPCCases,
 	JSONRPC_CONTAINERS,
 	JSONRPC_CORRELATIONS,
@@ -87,7 +89,15 @@ describe('JSON-RPC decision matrix proofs', () => {
 
 	it('traces every combination of the 2,916-cell Cartesian space deterministically without gaps', () => {
 		const matrix = readJSONRPCMatrix()
-		const subjects = buildJSONRPCCartesianSubjects()
+		const subjects = buildMatrixSubjects({
+			container: JSONRPC_CONTAINERS,
+			version: JSONRPC_VERSIONS,
+			correlation: JSONRPC_CORRELATIONS,
+			method: JSONRPC_METHODS,
+			params: JSONRPC_PARAMS,
+			result: JSONRPC_RESULTS,
+			error: JSONRPC_ERRORS,
+		})
 
 		expect(
 			renderMatrixFindings(scanMatrixSilent(matrix, subjects, 'classification', 'today')),
@@ -148,13 +158,19 @@ describe('JSON-RPC decision matrix proofs', () => {
 
 describe('JSON-RPC matrix planted negative controls', () => {
 	it('catches a planted pairwise conflict through scanMatrix', () => {
-		const findings = scanMatrix(buildJSONRPCPlantedFault('conflict'))
+		const matrix = appendMatrixConflict(
+			readJSONRPCMatrix(),
+			'jsonrpc-10',
+			'classification',
+			'invalid',
+		)
+		const findings = scanMatrix(matrix)
 
 		expect(findings.some((finding) => finding.rule === 'conflict')).toBe(true)
 	})
 
 	it('catches a dropped rule row through scanMatrixSilent and scanMatrixCases', () => {
-		const matrix = buildJSONRPCPlantedFault('dropped_row')
+		const matrix = dropMatrixRow(readJSONRPCMatrix(), 'jsonrpc-10')
 		const cases = collectJSONRPCCases()
 		const subjects = cases.map((entry) => entry.subject)
 
@@ -181,11 +197,15 @@ describe('JSON-RPC matrix planted negative controls', () => {
 	})
 
 	it('catches ungrounded prose concepts through scanMatrixSpoken', () => {
-		const matrix = buildJSONRPCPlantedFault('ungrounded_prose')
+		const matrix = replaceMatrixWhy(
+			readJSONRPCMatrix(),
+			'jsonrpc-1',
+			'Mentions version without checking it.',
+		)
 		const findings = scanMatrixSpoken(matrix, JSONRPC_SPOKEN)
 
 		expect(
-			findings.some((finding) => finding.id === 'jsonrpc-99' && finding.rule === 'condition'),
+			findings.some((finding) => finding.id === 'jsonrpc-1' && finding.rule === 'condition'),
 		).toBe(true)
 	})
 })
