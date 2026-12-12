@@ -1,6 +1,6 @@
 {
 	"name": "@orkestrel/jsonrpc",
-	"version": "0.0.9",
+	"version": "0.0.10",
 	"description": "The @orkestrel/jsonrpc package.",
 	"keywords": [],
 	"homepage": "https://github.com/orkestrel/jsonrpc#readme",
